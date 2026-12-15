@@ -15,7 +15,7 @@ Stocker JSON/CSV/Parquet, annonces historisées, documents et artefacts IA autor
 Comparaison qualitative, aucun benchmark réalisé.
 
 ## Décision et conséquences
-SeaweedFS remplace MinIO. MVP : Bronze sur S3, chargement explicite PostgreSQL et dbt-postgres. Cible : Iceberg sur SeaweedFS, Hive Metastore et Dremio Community (ADR-002/003), sans dépendance au catalogue REST natif SeaweedFS. Documents et artefacts IA via service autorisé ; pgvector et checkpoints PostgreSQL séparés. Découplage stockage/calcul mais service à sécuriser, monitorer et restaurer. Les droits Bien'ici restent bloquants ; fixtures synthétiques. Réplication non équivalente à une sauvegarde.
+SeaweedFS remplace MinIO. MVP : Bronze sur S3, chargement explicite PostgreSQL et dbt-postgres. Cible : Iceberg sur SeaweedFS, Hive Metastore et Dremio Community (ADR-002/003), sans dépendance au catalogue REST natif SeaweedFS. Photos, plans, documents et artefacts IA via service autorisé ; originaux et miniatures privés, références et états SQL, déduplication SHA-256 et téléchargement incrémental si droits établis ; pgvector et checkpoints PostgreSQL séparés. Découplage stockage/calcul mais service à sécuriser, monitorer et restaurer. Les droits Bien'ici restent bloquants ; fixtures synthétiques. Réplication non équivalente à une sauvegarde.
 
 ## PoC et preuves
 - Déploiement reproductible avec version épinglée et healthcheck.
@@ -23,6 +23,7 @@ SeaweedFS remplace MinIO. MVP : Bronze sur S3, chargement explicite PostgreSQL e
 - Persistance après redémarrage, identité ingestion/lecture limitée et refus accès non autorisé.
 - Mesures CPU/RAM/disque/débit/latence sur objets synthétiques représentatifs ; montée en charge 5 000/50 000.
 - Sauvegarde indépendante données/métadonnées et restauration chronométrée ; RPO 24 h/RTO 4 h après prise en charge à démontrer.
+- Tester médias synthétiques : reprise téléchargement, réutilisation d'objets identiques, droits, URL signée courte ou API, purge et restauration ; mesurer trafic/stockage.
 - Portabilité par endpoint S3 configurable ; S13 lecture/écriture Iceberg via Hive et Dremio/dbt selon opérations supportées.
 PoC S3 MVP bloquant en S02–S04 ; échec Lakehouse n'empêche pas MVP PostgreSQL. Ted fournit configurations, tests et mesures et confirme ou soumet repli.
 

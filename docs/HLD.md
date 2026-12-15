@@ -1,5 +1,5 @@
 # High Level Design — Real Estate Intelligence Platform
-Version 0.2, 2026-12-15. ARCH-001. Architecte : Ted. Brouillon de référence approuvé dans son orientation ; revue technique, réseau et PoC en attente.
+Version 0.3, 2026-12-15. ARCH-001. Architecte : Ted. Brouillon de référence approuvé dans son orientation ; revue technique, réseau et PoC en attente.
 Références : [PRD v0.3](PRD.md), [Product Scope](PRODUCT_SCOPE.md), [ADR-001](adr/ADR-001-OBJECT-STORAGE.md), [ADR-002](adr/ADR-002-ICEBERG-CATALOG.md), [ADR-003](adr/ADR-003-QUERY-ENGINE.md).
 
 ## 1. Contexte et périmètre
@@ -24,10 +24,29 @@ flowchart TD
   P <-->|SQL| API["FastAPI"]
   API <-->|REST HTTPS| UI["Next.js React"]
 ```
-dbt-postgres envoie du SQL à PostgreSQL et ne lit pas directement SeaweedFS ; le chargeur explicite assure ce transfert. Silver et Gold sont logiques dans PostgreSQL au MVP. Aucune dépendance initiale à Spark, Iceberg, Dremio, Hive Metastore, OpenMetadata ou aux LLM.
+dbt-postgres envoie du SQL à PostgreSQL et ne lit pas directement SeaweedFS ; le chargeur explicite assure ce transfert. Silver et Gold sont logiques dans PostgreSQL au MVP. Aucune dépendance initiale à Spark, Iceberg, Dremio, Hive Metastore, OpenMetadata ou aux LLM. Le module média, lorsque les droits le permettent, complète ce flux (section 4 bis).
 
 ## 4. Flux et cycle de vie
 Full load initial exhaustif autorisé, par commune et flux ; pas de plafond arbitraire. Ensuite incréments sur fenêtre dernier watermark validé moins 48 h à borne haute figée, récent d'abord, pagination complète. Watermark distinct par flux/périmètre, avance après validation ; reprise sans doublon ; si dates de modification indisponibles, comparer snapshots autorisés. Manifestes (run, pages, bornes, volumes, état, références brutes). Échecs indépendants ; conserver dernière publication valide et afficher fraîcheur. Réconciliation hebdomadaire uniquement sur inventaire complet ou vérification autorisée. ACTIVE visible ; INACTIVE archivée et masquée, UNKNOWN incertaine ; SOLD/RENTED sur preuve seulement. Réactivation possible. Conservation selon droits et politique de rétention.
+
+## 4 bis. Media Management — photos et plans
+```mermaid
+flowchart LR
+  B["Bien'ici : métadonnées / références autorisées"] --> Q["Manifestes / file logique média"]
+  Q --> M["Worker Python orchestré par Airflow"]
+  M -->|S3| S["SeaweedFS : originaux et miniatures"]
+  M -->|SQL| P[("PostgreSQL : références et états")]
+  P --> F["FastAPI : droits et accès média"]
+  S --> F
+  F --> U["Next.js : galerie"]
+  F --> V["Service multimodal à la demande (M3)"]
+```
+- Les collectes vente/location restent indépendantes du téléchargement des binaires. Jobs médias bornés, reprise et erreurs isolées ; le catalogue fonctionne même si une image échoue. Ne pas télécharger à nouveau tous les médias à chaque batch.
+- Vérifier les droits de téléchargement, conservation, affichage, transformation et analyse IA, ainsi que l'envoi à un fournisseur LLM. Sans droits établis : fixtures ou documents fournis autorisés ; lien source si permis, aucun hotlink présumé autorisé.
+- Détecter médias nouveaux/modifiés via identifiant/version ou métadonnées fiables ; hash SHA-256 sur contenu téléchargé pour déduplication exacte et intégrité. URLs temporaires non utilisées comme identifiants stables. Associer annonce/version et média, ordre, type, taille, hash, date, provenance, droits, état et clé S3. Gérer les liens multiples et les suppressions sans perdre les références encore légitimes.
+- Objets privés SeaweedFS (originaux et miniatures WebP si autorisées) ; accès contrôlé par API ou URL signée courte à qualifier, pas de bucket public par défaut. Validation format/taille, limites de téléchargement, protection SSRF, traitement isolé des fichiers, données sensibles et purge selon droits. Rejouabilité, états manquant/en attente/disponible/erreur, placeholder frontend.
+- Analyse multimodale à la demande, pas de vision systématique au batch. Déduire uniquement des indices visuels (pièces, ouvertures visibles, état apparent), ne pas certifier surfaces, structure, conformité ou faisabilité de travaux. Validation humaine.
+- Hypothèse 15 images de 500 kB par annonce : 37,5 GB au MVP, 375 GB à la cible pour le jeu courant, hors versions et miniatures. Mesurer nombre, tailles, taux de nouveauté, déduplication, trafic, stockage et rétention avant extension. Voir [SIZING](SIZING.md) et [FINOPS](FINOPS.md).
 
 ## 5. Données conceptuelles et règles
 Commune (INSEE, géométrie), Listing (source/id/type/statut/coordonnées), ListingVersion, IngestionRun, TransactionDVF, RentalComparable, MarketIndicator, InvestmentScenario, Document, AgentRun. Clés, SCD2 ou équivalent et transitions à détailler au LLD.
@@ -87,7 +106,7 @@ Les flèches représentent des interfaces logiques, pas un déploiement validé.
 SeaweedFS conserve originaux autorisés, plans, textes et rapports ; extraction, chunking et embeddings par pipeline documentaire ; pgvector indexe passages et références, Neo4j relie entités vérifiées. LangGraph orchestre capacités recherche, finance, géographie, réglementation, aménagement et négociation ; pas nécessairement six agents autonomes. Checkpoints PostgreSQL, LLM via API ou local, outils MCP à permissions minimales. Calculs Python hors LLM ; sources, dates, incertitudes, validation humaine, contrôle des injections et budget. OpenMetadata peut exposer contexte métier via MCP après contrôle des droits ; aucun accès direct administrateur aux bases.
 
 ## 8. Déploiement, sécurité et exploitation
-MVP local Docker Compose, réseaux privés, frontend/API seuls exposés selon besoin ; séparation logique ingestion, stockage, données, application et administration. IAM de service, secrets hors Git, TLS production, sauvegardes hors domaine de panne et restauration des objets, métadonnées Hive/Iceberg, PostgreSQL, graphe et catalogue de gouvernance. Un nœud = point unique de panne ; réplication != sauvegarde. Logs/run IDs, métriques de fraîcheur/complétude, alertes et contrôle des coûts. Cloud : un fournisseur sélectionné, Terraform/Kubernetes/Helm, GitHub Actions/GitOps, Prometheus/Grafana. Ne pas déployer tout en permanence sous 100 EUR/mois ; étudier dimensionnement et extinction des environnements. Protection données privées et séparation des droits sur documents et artefacts. Ted détaille réseau, ports, DDL, secrets, versions, RPO/RTO et sizing dans LLD/ARCH-002.
+MVP local Docker Compose, réseaux privés, frontend/API seuls exposés selon besoin ; séparation logique ingestion, stockage, données, application et administration. IAM de service, secrets hors Git, TLS production, sauvegardes hors domaine de panne et restauration des objets, métadonnées Hive/Iceberg, PostgreSQL, graphe et catalogue de gouvernance. Un nœud = point unique de panne ; réplication != sauvegarde. Hébergement de référence approuvé : OVHcloud France, VPS auto-hébergé et sauvegarde quotidienne indépendante sur Object Storage S3 ; un second VPS Analytics sélectif pour PoC, pas de stack cible permanente garantie. AWS complémentaire pour exercices temporaires IaC, sans dépense ni multi-cloud permanent implicites. Voir FINOPS.md. Le disque du VPS et l'archive externe ne sont pas un volume unique ; tester restauration et stratégie d'extension. Logs/run IDs, métriques de fraîcheur/complétude, alertes et contrôle des coûts. Cloud : OVHcloud retenu en orientation, validation de disponibilité, coûts et réseau avant provisionnement ; Terraform/Kubernetes/Helm, GitHub Actions/GitOps, Prometheus/Grafana. Ne pas déployer tout en permanence sous 100 EUR/mois ; étudier dimensionnement et extinction des environnements. Protection données privées et séparation des droits sur documents et artefacts. Ted détaille réseau, ports, DDL, secrets, versions, RPO/RTO et sizing dans LLD/ARCH-002.
 
 ## 9. Validation et séquencement
 | Jalon | Preuves |

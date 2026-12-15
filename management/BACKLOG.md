@@ -12,9 +12,9 @@ Statut : PROD-001 : cadrage approuvé, livrable à revoir ; ARCH-001 : brouillon
 | INFRA-001 | S02 | Docker/Compose reproductible, réseau et CI minimale ; démarrage propre et tests | ARCH-001 | P0 | 16 h |
 | DATA-QUAL-001 | S03 | Qualifier Bien'ici vente/location : droits, champs, dates, pagination, couverture, quotas ; fixtures si accès non autorisé | MGMT-001 | P0 | 4 h |
 | DATA-001 | S03 | Deux collecteurs vente/location : full load exhaustif, brut idempotent, pagination ; couverture et rejeu | DATA-QUAL-001, INFRA-001 | P0 | 12 h |
-| DATA-002 | S04 | Airflow, SeaweedFS, chargeur PostgreSQL ; 2 DAG indépendants, incrément watermark/48 h, manifestes, reprise ; PoC S3 | DATA-001 | P0 | 16 h |
+| DATA-002 | S04 | Airflow, SeaweedFS, chargeur PostgreSQL ; 2 DAG indépendants, incrément watermark/48 h, manifestes, reprise ; PoC S3 ; sous-lot média conditionnel : téléchargement incrémental, hash, états et droits | DATA-001 | P0 | 16 h |
 | DATA-003 | S05 | dbt-postgres : staging, règles vente/colocation, versions, réconciliation hebdo, statuts et mart actif ; tests échec/absence/republication | DATA-002 | P0 | 16 h |
-| APP-001 | S06 | FastAPI/Next.js : budget acquisition et recherche ±20 %, alertes occupé/copropriété, tri stable, filtres, pagination, photos autorisées ; démo | DATA-003 | P0 | 16 h |
+| APP-001 | S06 | FastAPI/Next.js : budget acquisition et recherche ±20 %, alertes occupé/copropriété, tri stable, filtres, pagination, galerie/placeholder et photos autorisées via accès contrôlé ; démo | DATA-003 | P0 | 16 h |
 | VAL-001 | S07 | Ingestion DVF et contrôles multi-lots, types et volumes ; provenance et fraîcheur | DATA-003 | P0 | 8 h |
 | ANALYTICS-001 | S07 | Indicateurs marché par commune/période, dashboard initial et contrôles SQL | VAL-001 | P0 | 8 h |
 | VAL-002 | S08 | Recherche comparables par localisation/surface/type/période ; repli explicite | VAL-001 | P0 | 8 h |
@@ -32,11 +32,11 @@ Statut : PROD-001 : cadrage approuvé, livrable à revoir ; ARCH-001 : brouillon
 | STREAM-001 | S14 | Kafka/streaming : événements rejouables, consommateurs idempotents, alertes et erreurs | DATA-003 | P1 | 16 h |
 | DWH-001 | S15 | OpenMetadata : découverte, glossaire, lineage dbt et qualité ; intégration Dremio à qualifier ; étude Snowflake/BigQuery si capacité | DATA-003 | P1 | 16 h |
 | AI-001 | S16 | LangChain/pgvector : corpus juridique daté, recherche sourcée, contrôle d'accès et évaluation ; Qdrant facultatif | INFRA-001, DATA-QUAL-001 | P1 | 16 h |
-| LAYOUT-001 | S17 | Analyse descriptions/plans/photos autorisés : chambres, surfaces, ouvertures, sanitaires ; distinguer confirmé/potentiel/inconnu, contrôle humain | APP-001, AI-001 | P1 | 16 h |
+| LAYOUT-001 | S17 | Analyse à la demande des descriptions/plans/photos autorisés : chambres, surfaces, ouvertures, sanitaires ; distinguer confirmé/potentiel/inconnu, contrôle humain | APP-001, AI-001 | P1 | 16 h |
 | GRAPH-001 | S18 | Neo4j : graphe minimal de biens, communes, transport, documents ; relations justifiées et requêtes testées | GEO-001, AI-001 | P1 | 16 h |
 | AI-003 | S19 | MCP outils métier typés, lecture seule et permissions ; Playwright E2E sur parcours autorisés | VAL-006, GEO-002, AI-001, LAYOUT-001 | P1 | 16 h |
 | AI-004 | S20 | LangGraph : orchestration, état, checkpoints, erreurs, validation humaine et dossier sourcé incluant négociation (VAL-007) ; évaluation | AI-003, GRAPH-001 | P1 | 16 h |
-| CLOUD-001 | S21 | Terraform, VPC/réseau, Kubernetes/Helm, déploiement démonstrateur et secrets protégés ; preuve de déploiement/destruction | APP-001, AI-004 | P1 | 16 h |
+| CLOUD-001 | S21 | Terraform, VPC/réseau, Kubernetes/Helm, déploiement démonstrateur OVHcloud, exercice AWS temporaire si budget et secrets protégés ; preuve de déploiement/destruction | APP-001, AI-004 | P1 | 16 h |
 | OPS-001 | S22 | CI/CD, GitOps, métriques/traces, alertes, rollback et runbooks testés | CLOUD-001 | P1 | 16 h |
 | QUAL-001 | S23 | Sécurité, charge, reprise, coût réel et tests agent : rapport chiffré, risques résiduels | OPS-001 | P1 | 16 h |
 | DELIVERY-001 | S24 | DAT/HLD/LLD/ADR finaux, dossier d'investissement, démonstration et soutenance client | QUAL-001 | P1 | 16 h |
@@ -49,7 +49,7 @@ Total planifié : 384 h de lots + 96 h de réserve = 480 h maximum de référenc
 - EXT-003 : Qdrant, recherche hybride/reranking avancés, modèles d'estimation ML et MLflow avec benchmark.
 - EXT-004 : données locatives supplémentaires, fiscalité LMNP, extension géographique, intégration Géorisques détaillée.
 - EXT-005 : implémentation complète d'un entrepôt Snowflake ou BigQuery si l'étude S15 ne suffit pas ; chiffrage séparé.
-Charges à estimer avant ajout ; aucun engagement implicite. Les lots DATA-001 à DATA-003, RENT-002 et LAKE-001 sont élargis : confirmer les charges en revue, découper ou décaler plutôt que dépasser 20 h/sprint.
+Charges à estimer avant ajout ; aucun engagement implicite. Les lots DATA-001 à DATA-003, APP-001, RENT-002 et LAKE-001 sont élargis (dont module média conditionnel en DATA-002/APP-001) : confirmer les charges en revue, découper ou décaler plutôt que dépasser 20 h/sprint.
 
 ## Definition of Ready
 Besoin et critères testables, dépendances et charge identifiées, accès et droits vérifiés ou alternative explicite ; plan de test et preuves attendues. Le PO et Ted confirment la capacité.

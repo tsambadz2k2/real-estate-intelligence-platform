@@ -19,6 +19,8 @@ Recherche → fiche → comparaison DVF/charges/loyers → scénarios de chambre
 ## 6. Périmètre MVP
 Toutes les communes du 94. Appartements anciens actifs, >=75 m², DPE A–D. Budget total acquisition initial 130–180 kEUR, distinction prix/frais/travaux. Recherche ±20 % autour du prix recherché (conversion et bornes à détailler) ; signalement hors budget. Vendu occupé et copropriété en difficulté : signalement sans exclusion automatique. Deux batchs Bien'ici à minuit, full load puis incréments, historique, réconciliation, catalogue, tri prix/m², qualité et provenance.
 
+Module média MVP sous réserve de droits : références, téléchargement incrémental, stockage privé SeaweedFS, miniatures, métadonnées PostgreSQL et galerie ; analyse IA à la demande en M3. Les erreurs médias ne bloquent pas le catalogue.
+
 ## 7. Hors MVP
 DVF avancé, médianes géospatiales de loyers et charges, simulation, négociation et mobilité (M2) ; Lakehouse, gouvernance, Kafka, RAG, vision, graphe et agents (M3) ; industrialisation Cloud (M4). Fiscalité LMNP ultérieure. Leboncoin et La Carte des Colocs non retenus. Pas d'achat ni d'offre automatiques.
 
@@ -49,7 +51,7 @@ Bien'ici vente/location (accès autorisé non établi ; fixtures synthétiques s
 Cibles non mesurées ; définir scénarios de test, taux de couverture réelle et seuils d'échantillons en ARCH-002/DATA-QUAL-001.
 
 ## 11. Hypothèses et contraintes
-4 h/jour, 20 h/semaine ; 24 sprints/480 h prévisionnels. Local-first Docker, SeaweedFS S3, PostgreSQL, dbt-postgres ; cible Dremio Community, Iceberg, Hive Metastore, OpenMetadata, agents. Choix techniques sous réserve de preuve. Confidentialité, licences, accès autorisés et absence de promesses financières.
+4 h/jour, 20 h/semaine ; 24 sprints/480 h prévisionnels. Local-first Docker, SeaweedFS S3, PostgreSQL, dbt-postgres ; cible Dremio Community, Iceberg, Hive Metastore, OpenMetadata, agents. OVHcloud hébergeur de référence, AWS pour exercices temporaires ; choix techniques et tarifs sous réserve de preuve. Photos : hypothèses 15 × 500 kB, historique/rétention et capacité à mesurer. Confidentialité, licences, accès autorisés et absence de promesses financières.
 
 ## 12. Questions ouvertes
 - Confirmer modalités exactes de conversion budget total/prix cible et bornes ±20 % ; frais selon données saisies.
